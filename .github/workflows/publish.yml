@@ -1,0 +1,38 @@
+name: Publish AI Worker
+on:
+  push:
+    branches: [incoming]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify and publish signed Windows assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version latest.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          exe="AI-Worker-$version.exe"
+          test "$(openssl dgst -sha256 -binary "$exe" | openssl base64 -A)" = "$(jq -er .hash latest.json)"
+          node <<'JS'
+          const crypto = require("node:crypto");
+          const m = require("./latest.json");
+          const key = crypto.createPublicKey({
+            key: Buffer.concat([Buffer.from("302a300506032b6570032100","hex"), Buffer.from("jaoRK5Np3AUDotDhWq7ISbjgQ4W64pVgjYexHHS4ZAc=", "base64")]),
+            format: "der", type: "spki"
+          });
+          if (!crypto.verify(null, Buffer.from(["AI-Worker-Windows-v1",m.version,m.hash,m.notes].join("\n")), key, Buffer.from(m.signature,"base64"))) throw Error("Invalid signature");
+          JS
+          latest=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [[ -n "$latest" ]] && dpkg --compare-versions "${latest#v}" ge "$version"; then exit 0; fi
+          gh release create "v$version" "$exe" latest.json --target main --title "AI Worker $version" --notes "Windows x64" --latest
