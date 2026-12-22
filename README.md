@@ -1,2 +1,3 @@
-# AI-Worker-Releases
-AI Worker for Windows — signed desktop downloads
+# Sonar
+
+[Sonar](https://github.com/ahmetsen61/AI-Worker-Releases/releases/latest/download/Sonar.exe)

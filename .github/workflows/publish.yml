@@ -36,4 +36,6 @@ jobs:
           latest=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
           if [[ -n "$latest" ]] && dpkg --compare-versions "${latest#v}" ge "$version"; then exit 0; fi
           cp "$exe" "Sonar-$version.exe"
-          gh release create "v$version" "Sonar-$version.exe" "$exe" latest.json --target main --title "Sonar $version" --notes "Windows x64" --latest
+          cp "$exe" Sonar.exe
+          # Keep both versioned URLs working for installed clients.
+          gh release create "v$version" "Sonar.exe#Sonar" "Sonar-$version.exe#Automatic update" "$exe#Legacy update" "latest.json#Update manifest" --target main --title "Sonar" --notes "[Sonar](https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/Sonar.exe) - Windows x64" --latest
